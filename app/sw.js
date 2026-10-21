@@ -5,7 +5,7 @@
 // network answer that arrives late still refreshes the cache for next time. Bump VERSION
 // whenever the list changes. Google's sign-in and Drive requests are never touched.
 
-const VERSION = 'qvault-v10';
+const VERSION = 'qvault-v11';
 const NETWORK_TIMEOUT_MS = 3000;
 
 // Every file under app/ except this one. test/shell.test.js checks the list against disk.
@@ -18,6 +18,8 @@ const SHELL = [
   './icons/icon-180.png',
   './icons/icon-512.png',
   './main.js',
+  './themes.js',
+  './themeChoice.js',
   './config.js',
   './auth.js',
   './drive.js',
@@ -35,6 +37,7 @@ const SHELL = [
   './ui/studyLogic.js',
   './ui/studyKeys.js',
   './ui/picture.js',
+  './ui/themeSheet.js',
   './engine/dates.js',
   './engine/keywords.js',
   './engine/optionOrder.js',

@@ -1,4 +1,5 @@
-/* Midnight — the same palette and shapes as QVault on the Mac (Theme.swift). */
+/* Midnight — the same palette and shapes as QVault on the Mac (Theme.swift). These are the
+   stylesheet defaults; themes.js sets the chosen theme's palette on <html> at launch. */
 :root {
   --ground: #0c1730;
   --app: #122145;
@@ -28,6 +29,18 @@
   --gradient-primary: linear-gradient(135deg, var(--magenta), var(--violet), var(--accent));
   --gradient-progress: linear-gradient(90deg, var(--accent), var(--cyan));
 
+  /* What goes on top of a solid fill: text and ticks on accent, good, bad and cyan, and on
+     the primary gradient. On the dark themes the ground colour reads best on the vivid
+     fills; the light and pale-gradient themes change these below. */
+  --on-accent: var(--ground);
+  --on-good: var(--ground);
+  --on-bad: var(--ground);
+  --on-cyan: var(--ground);
+  --on-gradient: var(--text);
+
+  /* Behind a picture opened full screen: black on every theme. */
+  --backdrop: #000000;
+
   --radius-card: 20px;
   --radius-option: 16px;
   --radius-field: 13px;
@@ -45,4 +58,23 @@
   --size-body: 15px;
   --size-meta: 13px;
   --size-label: 12px;
+}
+
+/* Daylight's fills are mid-tones: white reads best on the blues and reds and on the
+   gradient, the dark text colour on the greens and cyans. */
+:root[data-theme='daylight'] {
+  --on-accent: #ffffff;
+  --on-bad: #ffffff;
+  --on-good: var(--text);
+  --on-cyan: var(--text);
+  --on-gradient: #ffffff;
+}
+
+/* Dark themes whose gradient is pale enough that light text washes out on it. */
+:root[data-theme='nord'],
+:root[data-theme='forest'],
+:root[data-theme='ember'],
+:root[data-theme='dracula'],
+:root[data-theme='neon'] {
+  --on-gradient: var(--ground);
 }

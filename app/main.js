@@ -16,6 +16,18 @@ import { startStudy, loadSettings } from './ui/setupLogic.js';
 import { forgetSession } from './ui/continueLogic.js';
 import { renderStudy, stopStudy } from './ui/study.js';
 import { el, banner, pillButton } from './ui/components.js';
+import { renderThemeSheet } from './ui/themeSheet.js';
+import { AUTO } from './themes.js';
+import { loadThemeChoice, saveThemeChoice, showTheme, LIGHT_QUERY } from './themeChoice.js';
+
+// The theme goes on before anything is drawn, so a Daylight phone never flashes Midnight.
+// 'auto' follows the device's light/dark setting, live.
+const lightMode = globalThis.matchMedia?.(LIGHT_QUERY) ?? null;
+let themeChoice = loadThemeChoice();
+showTheme(themeChoice, Boolean(lightMode?.matches));
+lightMode?.addEventListener?.('change', () => {
+  if (themeChoice === AUTO) showTheme(themeChoice, lightMode.matches);
+});
 
 const root = document.getElementById('app');
 
@@ -33,6 +45,8 @@ const state = {
   banks: null, // the store's bank list, cached between renders; null means "read again"
   continueCard: null, // the library's Continue card ({title, remaining, tags, plan}), read with banks
   setup: null, // the setup sheet's own state while it is open (ui/setup.js)
+  themePicker: null, // the theme sheet's own state while it is open (ui/themeSheet.js)
+  theme: themeChoice, // the saved theme choice: a theme id or 'auto'
   session: null, // {model, key, title, flush} once a study session has started
   saveError: null,
   prefetch: { remaining: 0 }, // background picture fetching, shown in the library's status line
@@ -68,6 +82,7 @@ async function render() {
     await renderLibrary(root, { store, state, actions });
     // The setup sheet sits over the library.
     if (state.route === 'setup' && state.setup) await renderSetup(root, { store, state, actions });
+    if (state.route === 'library' && state.themePicker) renderThemeSheet(root, { state, actions });
     if (state.route === 'library' && state.syncDue) {
       state.syncDue = false;
       syncIfSignedIn();
@@ -95,6 +110,7 @@ function renderError() {
         stopStudy();
         state.route = 'library';
         state.setup = null;
+        state.themePicker = null;
         state.session = null;
         state.banks = null;
         state.error = null;
@@ -225,7 +241,16 @@ async function signIn() {
   await sync();
 }
 
+/** Applies the theme straight away and keeps the choice for the next launch. */
+function chooseTheme(choice) {
+  themeChoice = choice;
+  state.theme = choice;
+  saveThemeChoice(choice);
+  showTheme(choice, Boolean(lightMode?.matches));
+}
+
 function goToSetup(paths) {
+  state.themePicker = null;
   state.setup = newSetupState(paths);
   state.selecting = false;
   state.selected = new Set();
@@ -280,6 +305,15 @@ const actions = {
   openBank: (path) => goToSetup([path]),
   studyBanks: (paths) => goToSetup(paths),
   continueSession,
+  openThemes: () => {
+    state.themePicker = { shown: false };
+    render();
+  },
+  closeThemes: () => {
+    state.themePicker = null;
+    render();
+  },
+  chooseTheme,
 };
 
 // ---------------------------------------------------------------------------------------

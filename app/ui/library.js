@@ -320,7 +320,11 @@ function statusLine({ state, actions }) {
   const sync = el('div', 'status-sync', when);
   sync.setAttribute('aria-live', 'polite');
   text.append(sync);
-  bar.append(text, pillButton({ label: 'Sync', style: 'secondary', disabled: state.syncing, onTap: () => actions.sync() }));
+  bar.append(
+    text,
+    pillButton({ label: 'Theme', style: 'secondary', onTap: () => actions.openThemes() }),
+    pillButton({ label: 'Sync', style: 'secondary', disabled: state.syncing, onTap: () => actions.sync() }),
+  );
   return bar;
 }
 

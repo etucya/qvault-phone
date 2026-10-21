@@ -130,7 +130,7 @@ button {
   padding: var(--space-gap) var(--space-card);
   border-radius: var(--radius-card);
   background: var(--panel);
-  border: 1.5px solid transparent;
+  border: 1.5px solid var(--line);
   user-select: none;
   -webkit-user-select: none;
   -webkit-touch-callout: none;
@@ -206,7 +206,7 @@ button {
 .icon-play {
   width: 20px;
   height: 20px;
-  color: #fff;
+  color: var(--on-gradient);
   fill: currentColor;
   stroke-width: 1.5;
 }
@@ -229,7 +229,7 @@ button {
   padding: 2px 10px;
   border-radius: var(--radius-pill);
   background: var(--cyan);
-  color: var(--ground);
+  color: var(--on-cyan);
   font-size: var(--size-label);
   font-weight: 700;
 }
@@ -269,7 +269,7 @@ button {
 .check-on {
   border-color: var(--accent);
   background: var(--accent);
-  color: var(--ground);
+  color: var(--on-accent);
 }
 
 .icon-check {
@@ -364,7 +364,7 @@ button {
 
 .pill-primary {
   background: var(--accent);
-  color: var(--ground);
+  color: var(--on-accent);
 }
 
 .pill-secondary {
@@ -379,12 +379,12 @@ button {
 
 .pill-good {
   background: var(--good);
-  color: var(--ground);
+  color: var(--on-good);
 }
 
 .pill-bad {
   background: var(--bad);
-  color: var(--ground);
+  color: var(--on-bad);
 }
 
 /* ---------------------------------------------------------------- banners */
@@ -494,6 +494,15 @@ button {
   max-width: 260px;
 }
 
+/* Theme and Sync side by side, each still a full 44px target. */
+.statusbar .pill {
+  padding: 0 16px;
+}
+
+.statusbar .pill + .pill {
+  margin-left: calc(var(--space-tight) - var(--space-gap));
+}
+
 /* ---------------------------------------------------------------- centred panels */
 
 .centre {
@@ -507,6 +516,7 @@ button {
 
 .panel {
   background: var(--panel);
+  border: 1px solid var(--line);
   border-radius: var(--radius-card);
   padding: var(--space-card);
 }
@@ -698,7 +708,7 @@ button {
 
 .seg-on {
   background: var(--gradient-primary);
-  color: var(--text);
+  color: var(--on-gradient);
   font-weight: 700;
 }
 
@@ -747,7 +757,7 @@ button {
 .chip-on {
   border-color: transparent;
   background: var(--accent);
-  color: var(--ground);
+  color: var(--on-accent);
   font-weight: 700;
 }
 
@@ -823,6 +833,119 @@ button {
 
 .sheet-error {
   color: var(--bad);
+}
+
+/* ---------------------------------------------------------------- theme sheet */
+
+.theme-body {
+  padding-bottom: calc(var(--space-card) + env(safe-area-inset-bottom));
+}
+
+.swatches {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--space-gap) var(--space-tight);
+}
+
+.swatch {
+  position: relative;
+  display: grid;
+  min-height: 96px;
+  padding: 0;
+  border: 0;
+  border-radius: var(--radius-option);
+  background: none;
+  touch-action: manipulation;
+  transition: transform 0.12s ease;
+}
+
+.swatch:active {
+  transform: scale(0.96);
+}
+
+.swatch:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 3px;
+}
+
+.swatch-on {
+  box-shadow: 0 0 0 2.5px var(--accent);
+}
+
+/* One card's miniature, drawn in its own theme's tokens (set on this element). */
+.swatch-paint {
+  grid-area: 1 / 1;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-tight);
+  padding: 10px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-option);
+  background: var(--ground);
+  color: var(--text);
+  text-align: left;
+}
+
+/* Auto's Daylight half, over the right of the Midnight card. */
+.swatch-paint-right {
+  clip-path: inset(0 0 0 50%);
+}
+
+.swatch-panel {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  height: 34px;
+  padding: 0 8px;
+  border: 1px solid var(--line);
+  border-radius: 9px;
+  background: var(--panel);
+}
+
+.swatch-dot {
+  width: 10px;
+  height: 10px;
+  border-radius: var(--radius-pill);
+}
+
+.swatch-dot-accent {
+  background: var(--accent);
+}
+
+.swatch-dot-magenta {
+  background: var(--magenta);
+}
+
+.swatch-dot-good {
+  background: var(--good);
+}
+
+.swatch-name {
+  font-size: var(--size-meta);
+  font-weight: 700;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.swatch-check {
+  position: absolute;
+  top: -7px;
+  right: -7px;
+  display: grid;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  border-radius: var(--radius-pill);
+  background: var(--accent);
+  color: var(--on-accent);
+  box-shadow: 0 0 0 2px var(--panel);
+}
+
+.swatch-tick {
+  width: 14px;
+  height: 14px;
+  stroke-width: 3;
 }
 
 /* ---------------------------------------------------------------- study screen */
@@ -1044,8 +1167,7 @@ button {
   display: flex;
   align-items: center;
   justify-content: center;
-  /* Black, from the tokens: the ground under two layers of scrim. */
-  background: linear-gradient(var(--scrim), var(--scrim)), linear-gradient(var(--scrim), var(--scrim)), var(--ground);
+  background: var(--backdrop);
   touch-action: pinch-zoom;
 }
 
@@ -1130,7 +1252,7 @@ button {
 
 .option-correct .option-letter {
   background: var(--good);
-  color: var(--ground);
+  color: var(--on-good);
 }
 
 .option-correct .option-mark {
@@ -1144,7 +1266,7 @@ button {
 
 .option-wrong .option-letter {
   background: var(--bad);
-  color: var(--ground);
+  color: var(--on-bad);
 }
 
 .option-wrong .option-mark {
