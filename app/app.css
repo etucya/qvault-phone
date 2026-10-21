@@ -1300,30 +1300,118 @@ button {
   border-color: var(--accent);
 }
 
-/* action row */
+/* action row: the quiet buttons (Undo, Check tags) on the left, the actions on the right,
+   the actions taking a line of their own when the two do not fit side by side */
 
 .study-actions {
   display: flex;
   flex-wrap: wrap;
-  justify-content: flex-end;
+  align-items: center;
   gap: var(--space-tight);
   padding-top: 4px;
 }
 
-.study-actions .pill {
-  flex: 1 1 auto;
+.study-quiet {
+  flex: 0 0 auto;
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  margin-right: auto;
 }
 
-.study-actions .action-undo {
-  flex: 0 0 auto;
-  margin-right: auto;
+.study-quiet .pill {
   padding: 0 14px;
+}
+
+.study-main {
+  flex: 1 1 auto;
+  display: flex;
+  justify-content: flex-end;
+  gap: var(--space-tight);
+}
+
+.study-main .pill {
+  flex: 1 1 auto;
 }
 
 .study-actions-grade .pill {
   flex: 1 1 0;
   min-width: 0;
   padding: 0 10px;
+}
+
+/* Check tags */
+
+.action-tags {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.action-tags[aria-expanded="true"] {
+  color: var(--text);
+}
+
+.pill-icon {
+  width: 16px;
+  height: 16px;
+}
+
+.tags-anchor {
+  position: relative;
+}
+
+.tags-card {
+  position: absolute;
+  left: 0;
+  z-index: 5;
+  width: max-content;
+  min-width: 160px;
+  max-width: min(320px, calc(100vw - 2 * var(--space-card)));
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-tight);
+  padding: var(--space-gap);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-field);
+  background: var(--panel-top);
+  box-shadow: 0 6px 28px color-mix(in srgb, var(--ground) 50%, transparent);
+}
+
+.tags-card[hidden] {
+  display: none;
+}
+
+.tags-card-above {
+  bottom: calc(100% + 8px);
+}
+
+.tags-card-below {
+  top: calc(100% + 8px);
+}
+
+.tags-card-label {
+  margin: 0;
+  font-size: var(--size-label);
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--faint);
+}
+
+.tags-card-empty {
+  margin: 0;
+  font-size: var(--size-meta);
+  color: var(--dim);
+}
+
+/* the setup sheet's chips, read-only and a little shorter */
+.tags-chip {
+  min-height: 32px;
+  padding: 0 12px;
+  color: var(--text);
 }
 
 /* pause sheet */

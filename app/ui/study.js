@@ -1,7 +1,8 @@
 // The study screen: header with the question number, the repeating count, the session
 // stopwatch and the question clock over the split progress track; the picture above the
 // prompt; option rows or the answer box; after the reveal the feedback, the expected
-// answer with its key terms, the explanation and the note; the action row. Pause opens a
+// answer with its key terms, the explanation and the note; the action row, with Check
+// tags among its quiet buttons (TagsPillButton on the Mac). Pause opens a
 // sheet (Resume, Skip this question, Exit to library). A port of the Mac's StudyView,
 // ChoiceQuestionView, OpenQuestionView and PauseSheet. The rules live in studyLogic.js;
 // every answer, grade and move goes through the study model, which saves after each one.
@@ -18,7 +19,7 @@ import { pictureView, pictureOverlay, pictureURL, releasePictures } from './pict
 import {
   formatClock, formatStopwatch, headerText, repeatingText, trackFractions, questionClockMs,
   pauseLine, feedback, distractorNote, keywordLines, hitKeywords, studyActions, ACTION_LABELS,
-  optionState, optionTap, scrollIntent, finishedLines, skipDeadQuestions,
+  optionState, optionTap, scrollIntent, finishedLines, skipDeadQuestions, tagsCard, tagsCardPlacement,
 } from './studyLogic.js';
 import { keyAction } from './studyKeys.js';
 
@@ -35,6 +36,10 @@ let enlarged = null; // the picture name shown full screen
 let pauseShown = false; // the pause sheet has already slid in
 let exiting = false;
 let keyListener = null; // the one window keydown listener, while the screen is up
+/** The tags card was opened with a tap, and stays until a tap elsewhere or an answer. */
+let tagsOpen = false;
+/** K is held down: the tags card shows until it comes up. */
+let tagsPeek = false;
 
 const reducedMotion = () => globalThis.matchMedia?.('(prefers-reduced-motion: reduce)').matches ?? false;
 
@@ -49,6 +54,8 @@ export function renderStudy(root, { store, drive, state, actions }) {
     enlarged = null;
     pauseShown = false;
     exiting = false;
+    tagsOpen = false;
+    tagsPeek = false;
     releasePictures();
   }
   const sameSession = ctx?.state.session === state.session;
@@ -95,6 +102,8 @@ export function stopStudy() {
   shown = null;
   enlarged = null;
   pauseShown = false;
+  tagsOpen = false;
+  tagsPeek = false;
 }
 
 // ---------------------------------------------------------------------------------------
@@ -122,6 +131,7 @@ const ICONS = {
   clock: ['M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18z', 'M12 7v5l3 2'],
   book: ['M4 5.5A2.5 2.5 0 0 1 6.5 3H20v15H6.5A2.5 2.5 0 0 0 4 20.5z', 'M4 20.5A2.5 2.5 0 0 0 6.5 23H20v-5'],
   note: ['M5 3h10l4 4v14H5z', 'M9 11h6', 'M9 15h6'],
+  tag: ['M3 3h8.2l9.4 9.4a1.6 1.6 0 0 1 0 2.2l-6 6a1.6 1.6 0 0 1-2.2 0L3 11.2z', 'M7.5 7.5h.01'],
 };
 
 function iconButton(label, glyph, onTap) {
@@ -166,6 +176,7 @@ globalThis.document?.addEventListener('visibilitychange', () => {
 function act(fn) {
   return () => {
     if (exiting || !ctx?.state.session) return;
+    tagsOpen = false; // an answer, a grade or a move puts the tags card away
     fn(ctx.state.session.model);
     draw();
   };
@@ -227,13 +238,101 @@ function actionRow(model, question) {
     canUndo: model.canUndo,
   });
   const row = el('div', 'study-actions');
-  if (ids.length === 3 && ids[0] === 'dontKnow') row.classList.add('study-actions-grade');
+  // The quiet buttons on the left (Undo, Check tags), as on the Mac; the actions on the
+  // right, dropping to a line of their own when the two will not fit side by side.
+  const quiet = el('div', 'study-quiet');
+  const main = el('div', 'study-main');
+  if (ids.length === 3 && ids[0] === 'dontKnow') main.classList.add('study-actions-grade');
   for (const id of ids) {
     const button = pillButton({ label: ACTION_LABELS[id], style: ACTION_STYLES[id], onTap: handlers[id] });
     button.classList.add(`action-${id}`);
-    row.append(button);
+    (id === 'undo' ? quiet : main).append(button);
   }
+  quiet.append(tagsButton(question));
+  row.append(quiet, main);
   return row;
+}
+
+// ---------------------------------------------------------------------------------------
+// Check tags: a pill that shows which tags the question carries ("is this from the slides
+// or the practice exam?") without leaving it. A tap holds the card open until a tap
+// anywhere else, an answer or the next question; K held shows it until K comes up.
+
+function tagsButton(question) {
+  const anchor = el('div', 'tags-anchor');
+  const pill = pillButton({
+    label: 'Check tags',
+    style: 'ghost',
+    onTap: () => {
+      tagsOpen = !tagsOpen;
+      showTagsCard();
+    },
+  });
+  pill.classList.add('action-tags');
+  pill.prepend(icon(ICONS.tag, 'icon pill-icon'));
+  pill.setAttribute('aria-expanded', 'false');
+  pill.setAttribute('aria-controls', 'tags-card');
+
+  const { chips, empty } = tagsCard(question.tags);
+  const card = el('div', 'tags-card');
+  card.id = 'tags-card';
+  card.hidden = true;
+  card.setAttribute('role', 'group');
+  card.setAttribute('aria-label', 'Tags');
+  card.append(el('p', 'tags-card-label', 'Tags'));
+  if (empty) {
+    card.append(el('p', 'tags-card-empty', empty));
+  } else {
+    const list = el('div', 'chips tags-card-chips');
+    for (const name of chips) {
+      const chip = el('span', 'chip tags-chip');
+      chip.title = name;
+      chip.append(el('span', 'chip-name', name));
+      list.append(chip);
+    }
+    card.append(list);
+  }
+  anchor.append(pill, card);
+  return anchor;
+}
+
+/** The gap between the pill and the card. */
+const TAGS_CARD_GAP = 8;
+
+/**
+ * Shows or hides the tags card in place (no redraw, so nothing else on screen moves),
+ * opening it on whichever side of the pill has room for it.
+ */
+function showTagsCard() {
+  const anchor = ctx?.root.querySelector('.study .tags-anchor');
+  if (!anchor) return;
+  const pill = anchor.querySelector('.action-tags');
+  const card = anchor.querySelector('.tags-card');
+  const show = tagsOpen || tagsPeek;
+  pill.setAttribute('aria-expanded', String(show));
+  card.hidden = !show;
+  if (!show) return;
+
+  // Measured at its natural height, then placed and capped, before anything is painted.
+  card.style.maxHeight = '';
+  card.classList.remove('tags-card-above', 'tags-card-below');
+  const view = ctx.root.querySelector('.study-scroll')?.getBoundingClientRect();
+  const at = pill.getBoundingClientRect();
+  const placement = tagsCardPlacement({
+    roomAbove: view ? at.top - view.top - TAGS_CARD_GAP : 0,
+    roomBelow: view ? view.bottom - at.bottom - TAGS_CARD_GAP : 0,
+    cardHeight: card.offsetHeight, // borders and all, as max-height counts them
+  });
+  card.classList.add(`tags-card-${placement.side}`);
+  card.style.maxHeight = `${placement.maxHeight}px`;
+}
+
+/** A tap anywhere but the pill and its card puts a tapped-open card away. */
+function onPointerUp(event) {
+  if (!tagsOpen || !ctx) return;
+  if (event.target?.closest?.('.tags-anchor')) return;
+  tagsOpen = false;
+  showTagsCard();
 }
 
 // ---------------------------------------------------------------------------------------
@@ -243,12 +342,31 @@ function listenForKeys() {
   if (keyListener || !globalThis.addEventListener) return;
   keyListener = onKey;
   globalThis.addEventListener('keydown', keyListener);
+  globalThis.addEventListener('keyup', onKeyUp);
+  globalThis.addEventListener('blur', endTagsPeek);
+  globalThis.addEventListener('pointerup', onPointerUp, true);
 }
 
 function stopListeningForKeys() {
   if (!keyListener) return;
   globalThis.removeEventListener('keydown', keyListener);
+  globalThis.removeEventListener('keyup', onKeyUp);
+  globalThis.removeEventListener('blur', endTagsPeek);
+  globalThis.removeEventListener('pointerup', onPointerUp, true);
   keyListener = null;
+}
+
+/** K coming up ends the peek. keyAction is keydown-only, so the keyup is handled here. */
+function onKeyUp(event) {
+  if (typeof event.key !== 'string' || event.key.toLowerCase() !== 'k') return;
+  endTagsPeek();
+}
+
+/** The peek ends with K, or when the app loses the keyboard and the keyup may never come. */
+function endTagsPeek() {
+  if (!tagsPeek) return;
+  tagsPeek = false;
+  showTagsCard();
 }
 
 /** What the screen shows, as studyKeys.js reads it. */
@@ -303,6 +421,10 @@ function onKey(event) {
     case 'repeatLater': act((m) => m.repeatLater())(); break;
     case 'skip': act((m) => m.skip())(); break;
     case 'undo': act((m) => m.undo())(); break;
+    case 'tagsPeek':
+      tagsPeek = true;
+      showTagsCard();
+      break;
     case 'scrollUp':
     case 'scrollDown': {
       // The clicker's shoulder buttons scroll the page on the Mac; here they move the
@@ -331,6 +453,9 @@ function onKey(event) {
       if (ctx.root.querySelector('.picture-overlay')) {
         enlarged = null;
         draw();
+      } else if (tagsOpen) {
+        tagsOpen = false;
+        showTagsCard();
       } else if (model.isPaused) {
         act((m) => m.resume())();
       } else {
@@ -590,7 +715,10 @@ function draw() {
 
   const next = current ? { id: current.id, revealed: model.revealed } : null;
   const intent = scrollIntent(shown, next);
-  if (!next || shown?.id !== next.id) enlarged = null; // a picture never outlives its question
+  if (!next || shown?.id !== next.id) {
+    enlarged = null; // a picture never outlives its question
+    tagsOpen = false; // nor does a tapped-open tags card
+  }
   shown = next;
   if (!model.isPaused) pauseShown = false;
 
@@ -665,6 +793,9 @@ function draw() {
       }, 120);
     }
   }
+
+  // A card still wanted (K held across a redraw) is put back, now the row is laid out.
+  if ((tagsOpen || tagsPeek) && layers.length === 0) showTagsCard();
 
   startTicker();
 }

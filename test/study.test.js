@@ -7,6 +7,7 @@ import {
   formatClock, formatStopwatch, headerIndex, headerText, repeatingText, trackFractions,
   questionClockMs, pauseLine, feedback, distractorNote, keywordLines, hitKeywords,
   studyActions, ACTION_LABELS, optionState, optionTap, scrollIntent, finishedLines, skipDeadQuestions,
+  tagsCard, NO_TAGS_TEXT, tagsCardPlacement, TAGS_CARD_MIN_HEIGHT,
 } from '../app/ui/studyLogic.js';
 import { createStudyModel } from '../app/engine/studyModel.js';
 import { decodeSettings } from '../app/engine/settings.js';
@@ -194,4 +195,35 @@ test('nothing is skipped while a question is current or once finished', () => {
   const finished = { current: null, isFinished: () => true, progress: () => ({ cleared: 1, total: 1 }), skip: () => { skips += 1; } };
   assert.equal(skipDeadQuestions(finished), 0);
   assert.equal(skips, 0);
+});
+
+test('the tags card lists the question\'s tags in file order, without blanks or repeats', () => {
+  assert.deepEqual(tagsCard(['Lecture 3', 'Practice exam']), { chips: ['Lecture 3', 'Practice exam'], empty: null });
+  assert.deepEqual(tagsCard(['b', 'a', 'b', ' ', '', ' a ']).chips, ['b', 'a']);
+});
+
+test('a question with no tags says "No tags"', () => {
+  assert.equal(NO_TAGS_TEXT, 'No tags');
+  for (const tags of [[], undefined, null, ['', '  ']]) {
+    assert.deepEqual(tagsCard(tags), { chips: [], empty: 'No tags' }, JSON.stringify(tags));
+  }
+});
+
+test('the tags card opens above the row whenever it fits there', () => {
+  assert.deepEqual(tagsCardPlacement({ roomAbove: 300, roomBelow: 600, cardHeight: 120 }), { side: 'above', maxHeight: 120 });
+  assert.deepEqual(tagsCardPlacement({ roomAbove: 120, roomBelow: 0, cardHeight: 120 }), { side: 'above', maxHeight: 120 });
+});
+
+test('the tags card opens below only when it does not fit above and below has more room', () => {
+  assert.deepEqual(tagsCardPlacement({ roomAbove: 40, roomBelow: 400, cardHeight: 120 }), { side: 'below', maxHeight: 120 });
+  // Fits neither side: the roomier one, capped to it so it scrolls rather than runs off.
+  assert.deepEqual(tagsCardPlacement({ roomAbove: 90, roomBelow: 200, cardHeight: 500 }), { side: 'below', maxHeight: 200 });
+  assert.deepEqual(tagsCardPlacement({ roomAbove: 200, roomBelow: 90, cardHeight: 500 }), { side: 'above', maxHeight: 200 });
+  // A tie goes above.
+  assert.equal(tagsCardPlacement({ roomAbove: 80, roomBelow: 80, cardHeight: 500 }).side, 'above');
+});
+
+test('the tags card is never squeezed below its minimum height', () => {
+  assert.deepEqual(tagsCardPlacement({ roomAbove: 10, roomBelow: -20, cardHeight: 120 }), { side: 'above', maxHeight: TAGS_CARD_MIN_HEIGHT });
+  assert.equal(tagsCardPlacement({ roomAbove: NaN, roomBelow: undefined, cardHeight: 0 }).maxHeight, TAGS_CARD_MIN_HEIGHT);
 });

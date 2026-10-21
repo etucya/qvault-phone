@@ -1,8 +1,9 @@
 // The study screen's rules that need no DOM: clock text, the header's question number,
 // the progress track's segments, the feedback and keyword lines, which buttons show in
-// each state, what a tap on an option does, and where the screen scrolls. Wording follows
-// the Mac (QVaultApp/Session/StudyView.swift, ChoiceQuestionView.swift,
-// OpenQuestionView.swift, PauseSheet.swift).
+// each state, what a tap on an option does, what the tags card shows and which way it
+// opens, and where the screen scrolls. Wording follows the Mac
+// (QVaultApp/Session/StudyView.swift, ChoiceQuestionView.swift, OpenQuestionView.swift,
+// PauseSheet.swift, TagsPillButton.swift).
 
 const pad2 = (n) => String(n).padStart(2, '0');
 const wholeSeconds = (ms) => Math.max(0, Math.floor((Number(ms) || 0) / 1000));
@@ -144,6 +145,48 @@ export function optionState({ letter, answer, chosen, revealed }) {
 export function optionTap({ letter, answer, revealed }) {
   if (!revealed) return 'choose';
   return letter === answer ? 'advance' : null;
+}
+
+// ---------------------------------------------------------------------------------------
+// Check tags
+
+/** What the tags card says when the question carries none. */
+export const NO_TAGS_TEXT = 'No tags';
+
+/**
+ * The tags card's contents: the question's tags as chips, in the order the file gives
+ * them, without blanks or repeats; `empty` is the line shown instead when there are none.
+ */
+export function tagsCard(tags) {
+  const seen = new Set();
+  const chips = [];
+  for (const tag of tags ?? []) {
+    const name = typeof tag === 'string' ? tag.trim() : '';
+    if (!name || seen.has(name)) continue;
+    seen.add(name);
+    chips.push(name);
+  }
+  return { chips, empty: chips.length === 0 ? NO_TAGS_TEXT : null };
+}
+
+/** The shortest the card is ever made, so a cramped side still shows a chip and scrolls. */
+export const TAGS_CARD_MIN_HEIGHT = 60;
+
+/**
+ * Which way the tags card opens from the pill, and how tall it may be. `roomAbove` and
+ * `roomBelow` are the free space between the pill and the edges of the visible question
+ * area; `cardHeight` is how tall the card's contents want to be. Above by preference, so
+ * the card never hangs under the row past the end of the question; below only when it
+ * does not fit above and there is more room below. Never taller than the room it opens
+ * into (a long list scrolls inside the card), and never shorter than the minimum.
+ */
+export function tagsCardPlacement({ roomAbove, roomBelow, cardHeight }) {
+  const above = Math.max(Number(roomAbove) || 0, 0);
+  const below = Math.max(Number(roomBelow) || 0, 0);
+  const wanted = Math.max(Number(cardHeight) || 0, 0);
+  const side = wanted <= above || above >= below ? 'above' : 'below';
+  const room = side === 'above' ? above : below;
+  return { side, maxHeight: Math.max(Math.min(wanted, room), TAGS_CARD_MIN_HEIGHT) };
 }
 
 // ---------------------------------------------------------------------------------------

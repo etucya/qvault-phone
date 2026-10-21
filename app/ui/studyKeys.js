@@ -22,11 +22,13 @@
 //
 // Actions: 'choose:<letter>', 'advance', 'reveal', 'gradeCorrect', 'gradeWrong',
 // 'dontKnow', 'repeatLater', 'skip', 'undo', 'togglePicture', 'escape', 'scrollUp',
-// 'scrollDown'.
+// 'scrollDown', 'tagsPeek' (K down: show the tags card until K comes up; keyAction only
+// sees keydowns, so study.js handles the keyup itself).
 //
 // The 8BitDo Micro clicker. It sends plain letters, and on the Mac Karabiner rewrites
 // some of them before QVault sees them; the phone has no Karabiner, so the same rewrites
 // live here, so that each button does on the phone what it does on the Mac:
+//   L  sends K   → the tags, held (K on the Mac too)
 //   L2 sends L   → undo (⌃Z on the Mac)
 //   ↑  sends V   → ← (Missed it)
 //   ↓  sends X   → → (Got it)
@@ -127,9 +129,11 @@ export function keyAction(event, state) {
   if (lower === 'm') return 'scrollUp';
   if (lower === 'r') return 'scrollDown';
   if (lower === 'n') return null;
-  // F (flag) and K (tags) are the Mac's; the phone has neither yet. They are still
-  // claimed, as on the Mac, so they never pick option F or K.
-  if (lower === 'f' || lower === 'k') return null;
+  // K held shows the question's tags (study.js hides them again on keyup). Claimed before
+  // the options, as on the Mac, so it never picks option K.
+  if (lower === 'k') return 'tagsPeek';
+  // F (flag) is the Mac's; the phone has no flag yet. Still claimed, so it never picks F.
+  if (lower === 'f') return null;
   // S is the picture only when there is one; otherwise it is option S.
   if (lower === 's' && s.hasImage) return 'togglePicture';
 

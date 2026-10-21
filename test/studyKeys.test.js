@@ -97,10 +97,10 @@ test('the arrows never touch a choice question', () => {
 test('no plain key moves past an unanswered question; only ⌘→ skips', () => {
   const keys = ['Enter', ' ', 'ArrowRight', 'ArrowLeft', 'r', 'm', 'f', 'k', 's', 'x', 'v', 'l', '9'];
   // Scrolling and revealing leave the question where it is.
-  const stays = (a) => a === null || a === 'reveal' || a === 'scrollUp' || a === 'scrollDown';
+  const stays = (a) => a === null || a === 'reveal' || a === 'scrollUp' || a === 'scrollDown' || a === 'tagsPeek';
   for (const key of keys) {
     const onChoice = keyAction(press(key), choice({ optionLetters: ['A', 'B'] }));
-    assert.ok(onChoice === null || onChoice.startsWith('scroll'), `${key} on a choice question gave ${onChoice}`);
+    assert.ok(onChoice === null || onChoice.startsWith('scroll') || onChoice === 'tagsPeek', `${key} on a choice question gave ${onChoice}`);
     const onOpen = keyAction(press(key), open());
     assert.ok(stays(onOpen), `${key} on an open question gave ${onOpen}`);
   }
@@ -215,10 +215,9 @@ test('keys with other modifiers are left to the browser', () => {
   }
 });
 
-test('F, K and other keys with no phone feature are ignored', () => {
+test('F and other keys with no phone feature are ignored', () => {
   const many = choice({ optionLetters: 'ABCDEFGHIJKL'.split('') });
   assert.equal(keyAction(press('f'), many), null);
-  assert.equal(keyAction(press('k'), many), null);
   for (const key of ['Tab', 'Backspace', 'ArrowUp', 'ArrowDown', '-', '/', '?']) {
     assert.equal(keyAction(press(key), choice()), null, key);
   }
@@ -236,4 +235,31 @@ test('with the session finished, no key does anything', () => {
   assert.equal(keyAction(press('ArrowRight', { metaKey: true }), { type: null }), null);
   assert.equal(keyAction(null, choice()), null);
   assert.equal(keyAction(press('a'), null), null);
+});
+
+test('K (the clicker\'s L button) peeks at the tags, on every question and in every state', () => {
+  const many = choice({ optionLetters: 'ABCDEFGHIJKL'.split('') });
+  // Claimed before the options, so a bank with an option K never reads it as choosing K.
+  assert.equal(keyAction(press('k'), many), 'tagsPeek');
+  assert.equal(keyAction(press('K'), choice()), 'tagsPeek');
+  assert.equal(keyAction(press('k'), answered({ canRepeatLater: true })), 'tagsPeek');
+  assert.equal(keyAction(press('k'), open()), 'tagsPeek');
+  assert.equal(keyAction(press('k'), open({ revealed: true })), 'tagsPeek');
+  assert.equal(keyAction(press('k'), open({ revealed: true, graded: true })), 'tagsPeek');
+});
+
+test('K types while the answer is being typed, and does nothing over the picture or the pause sheet', () => {
+  assert.equal(keyAction(press('k'), open({ typingAnswer: true })), null);
+  assert.equal(keyAction(press('k'), choice({ hasImage: true, pictureOpen: true })), null);
+  assert.equal(keyAction(press('k'), open({ paused: true })), null);
+  assert.equal(keyAction(press('k'), choice({ paused: true })), null);
+});
+
+test('K held does not repeat, and K with a modifier is not the peek', () => {
+  assert.equal(keyAction(press('k', { repeat: true }), choice()), null);
+  assert.equal(keyAction(press('k', { shiftKey: true }), choice()), null);
+  assert.equal(keyAction(press('k', { metaKey: true }), choice()), null);
+  assert.equal(keyAction(press('k', { altKey: true }), choice()), null);
+  // Nothing to peek at once the session is done.
+  assert.equal(keyAction(press('k'), { type: null }), null);
 });
