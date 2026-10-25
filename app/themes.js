@@ -61,6 +61,14 @@ export const THEMES = [
     good: '#3dff9a', bad: '#ff4d7a', warn: '#ffd84d',
     line: 'rgba(0,229,255,0.16)', fill: 'rgba(0,229,255,0.06)', 'fill-strong': 'rgba(0,229,255,0.11)',
     track: 'rgba(0,229,255,0.10)', scrim: 'rgba(0,0,0,0.7)' } },
+  // Sampled from his Mac's tinted desktop: widget glass, periwinkle rings and event bars.
+  { id: 'periwinkle', name: 'Periwinkle', dark: true, tokens: {
+    ground: '#15152a', app: '#1c1c30', panel: '#24253e', 'panel-top': '#292952', sidebar: '#121224',
+    text: '#e4e4ff', dim: '#a9a9e0', faint: '#7375b8',
+    accent: '#7f81f2', magenta: '#a98bf5', violet: '#6f77dd', cyan: '#8fb4ff',
+    good: '#6fd9b6', bad: '#ff6b8a', warn: '#e0b45a',
+    line: 'rgba(135,140,236,0.14)', fill: 'rgba(135,140,236,0.07)', 'fill-strong': 'rgba(135,140,236,0.12)',
+    track: 'rgba(135,140,236,0.14)', scrim: 'rgba(0,0,0,0.6)' } },
 ];
 
 /** 'auto' follows the device: Daylight when it is in light mode, Midnight otherwise. */
