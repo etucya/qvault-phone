@@ -1462,6 +1462,18 @@ button {
   padding: 0 10px;
 }
 
+/* Slide chip */
+
+.slide-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  border: 1px solid var(--line);
+  color: var(--faint);
+  white-space: nowrap;
+  cursor: default;
+}
+
 /* Check tags */
 
 .action-tags {

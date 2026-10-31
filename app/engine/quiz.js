@@ -7,7 +7,7 @@ import { decodeState, encodeState } from './sessionEngine.js';
 
 const TYPES = ['mcq', 'tf', 'open'];
 const OUTCOMES = ['correct', 'shaky', 'wrong', 'dontknow'];
-const OPTIONAL_TEXT = ['answer', 'answerText', 'explanation', 'note', 'image'];
+const OPTIONAL_TEXT = ['answer', 'answerText', 'explanation', 'note', 'image', 'slide'];
 
 const present = (value) => value !== undefined && value !== null;
 
@@ -110,6 +110,7 @@ export function encodeQuestion(q) {
   if (present(q.note)) json.note = q.note;
   json.options = (q.options ?? []).map((o) => ({ letter: o.letter, text: o.text }));
   json.prompt = q.prompt;
+  if (present(q.slide)) json.slide = q.slide;
   json.stats = {
     attempts: attempts.map(encodeAttempt),
     correct: attempts.filter(isCorrect).length,

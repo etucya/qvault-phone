@@ -148,6 +148,23 @@ export function optionTap({ letter, answer, revealed }) {
 }
 
 // ---------------------------------------------------------------------------------------
+// Slide chip
+
+/**
+ * "Slide 12": the question's `slide` as read out on screen (SlideReference on the Mac).
+ * Plain numbers get "Slide" or "Slides" in front; anything with words in it ("Part 2: 8")
+ * has already said what it is and is shown as written. Null when there is nothing to show.
+ */
+export function slideLabel(slide) {
+  const text = typeof slide === 'string' ? slide.trim() : '';
+  if (!text) return null;
+  const numbers = text.match(/\d+/g) ?? [];
+  const joiners = text.replace(/\d+/g, '').replace(/and/g, '').replace(/^[\s,\-–&]+|[\s,\-–&]+$/g, '');
+  if (numbers.length === 0 || joiners !== '') return text;
+  return (numbers.length === 1 ? 'Slide ' : 'Slides ') + text;
+}
+
+// ---------------------------------------------------------------------------------------
 // Check tags
 
 /** What the tags card says when the question carries none. */

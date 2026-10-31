@@ -16,6 +16,7 @@ const macFile = {
       keywords: [],
       options: [{ letter: 'A', text: 'Serum' }, { letter: 'B', text: 'Plasma' }],
       prompt: 'Plasma is closest in composition to',
+      slide: '12',
       stats: {
         attempts: [
           { at: '2026-09-02T14:30:00Z', chose: 'A', ms: 4200, outcome: 'wrong' },

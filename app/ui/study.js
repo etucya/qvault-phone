@@ -20,6 +20,7 @@ import {
   formatClock, formatStopwatch, headerText, repeatingText, trackFractions, questionClockMs,
   pauseLine, feedback, distractorNote, keywordLines, hitKeywords, studyActions, ACTION_LABELS,
   optionState, optionTap, scrollIntent, finishedLines, skipDeadQuestions, tagsCard, tagsCardPlacement,
+  slideLabel,
 } from './studyLogic.js';
 import { keyAction } from './studyKeys.js';
 
@@ -132,6 +133,7 @@ const ICONS = {
   book: ['M4 5.5A2.5 2.5 0 0 1 6.5 3H20v15H6.5A2.5 2.5 0 0 0 4 20.5z', 'M4 20.5A2.5 2.5 0 0 0 6.5 23H20v-5'],
   note: ['M5 3h10l4 4v14H5z', 'M9 11h6', 'M9 15h6'],
   tag: ['M3 3h8.2l9.4 9.4a1.6 1.6 0 0 1 0 2.2l-6 6a1.6 1.6 0 0 1-2.2 0L3 11.2z', 'M7.5 7.5h.01'],
+  slides: ['M8 8h13v11H8z', 'M4 16V5h12'],
 };
 
 function iconButton(label, glyph, onTap) {
@@ -249,8 +251,20 @@ function actionRow(model, question) {
     (id === 'undo' ? quiet : main).append(button);
   }
   quiet.append(tagsButton(question));
+  const slide = slideLabel(question.slide);
+  if (slide) quiet.append(slideChip(slide));
   row.append(quiet, main);
   return row;
+}
+
+// "Slide 12": where in the lecture deck the fact lives (SlideChip on the Mac). Shaped like
+// the quiet pills so the row reads as one line, but not a button: there is nothing to do
+// with a slide number except read it. Only drawn when the question carries one.
+function slideChip(label) {
+  const chip = el('span', 'pill pill-ghost slide-chip');
+  chip.title = 'Where this comes from in the lecture slides';
+  chip.append(icon(ICONS.slides, 'icon pill-icon'), el('span', '', label));
+  return chip;
 }
 
 // ---------------------------------------------------------------------------------------

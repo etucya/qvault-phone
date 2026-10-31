@@ -7,7 +7,7 @@ import {
   formatClock, formatStopwatch, headerIndex, headerText, repeatingText, trackFractions,
   questionClockMs, pauseLine, feedback, distractorNote, keywordLines, hitKeywords,
   studyActions, ACTION_LABELS, optionState, optionTap, scrollIntent, finishedLines, skipDeadQuestions,
-  tagsCard, NO_TAGS_TEXT, tagsCardPlacement, TAGS_CARD_MIN_HEIGHT,
+  tagsCard, NO_TAGS_TEXT, tagsCardPlacement, TAGS_CARD_MIN_HEIGHT, slideLabel,
 } from '../app/ui/studyLogic.js';
 import { createStudyModel } from '../app/engine/studyModel.js';
 import { decodeSettings } from '../app/engine/settings.js';
@@ -226,4 +226,19 @@ test('the tags card opens below only when it does not fit above and below has mo
 test('the tags card is never squeezed below its minimum height', () => {
   assert.deepEqual(tagsCardPlacement({ roomAbove: 10, roomBelow: -20, cardHeight: 120 }), { side: 'above', maxHeight: TAGS_CARD_MIN_HEIGHT });
   assert.equal(tagsCardPlacement({ roomAbove: NaN, roomBelow: undefined, cardHeight: 0 }).maxHeight, TAGS_CARD_MIN_HEIGHT);
+});
+
+test('the slide chip reads plain numbers as Slide or Slides and leaves words alone', () => {
+  assert.equal(slideLabel('12'), 'Slide 12');
+  assert.equal(slideLabel(' 12 '), 'Slide 12');
+  assert.equal(slideLabel('12-14'), 'Slides 12-14');
+  assert.equal(slideLabel('12–14'), 'Slides 12–14');
+  assert.equal(slideLabel('12, 18'), 'Slides 12, 18');
+  assert.equal(slideLabel('12 and 18'), 'Slides 12 and 18');
+  assert.equal(slideLabel('Part 2: 8'), 'Part 2: 8');
+  assert.equal(slideLabel('Lecture 3 slide 12'), 'Lecture 3 slide 12');
+});
+
+test('a question without a slide shows no chip', () => {
+  for (const slide of [undefined, null, '', '   ', 7]) assert.equal(slideLabel(slide), null);
 });
