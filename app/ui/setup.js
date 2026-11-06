@@ -6,7 +6,7 @@
 import { el, pillButton, plural } from './components.js';
 import { delayMode } from '../engine/settings.js';
 import {
-  loadSetup, saveSettings, startStudy, tagOptions, tagHint, inScopeCount, rangeBounds,
+  loadSetup, saveSettings, startStudy, tagOptions, tagHint, tagState, cycleTag, inScopeCount, rangeBounds,
   effectiveSettings, recordedAnswers, subtitle, delayOf, delayHint, DELAY_BOUNDS,
 } from './setupLogic.js';
 
@@ -75,11 +75,12 @@ function middleTrim(name, limit = 32) {
   return `${name.slice(0, limit - 1 - tail)}…${name.slice(-tail)}`;
 }
 
-function tagChip(option, on, onToggle) {
-  const chip = el('button', on ? 'chip chip-on' : 'chip');
+function tagChip(option, state, onToggle) {
+  const chip = el('button', state === 'on' ? 'chip chip-on' : state === 'excluded' ? 'chip chip-excluded' : 'chip');
   chip.type = 'button';
-  chip.setAttribute('aria-pressed', String(on));
-  chip.title = option.name;
+  chip.setAttribute('aria-pressed', String(state === 'on'));
+  chip.title = state === 'excluded' ? `${option.name} (left out)` : option.name;
+  if (state === 'excluded') chip.append(el('span', 'chip-minus', '−'));
   chip.append(el('span', 'chip-name', middleTrim(option.name)), el('span', 'chip-count', String(option.count)));
   chip.addEventListener('click', onToggle);
   return chip;
@@ -184,7 +185,7 @@ function drawSheet(root, context) {
   const resuming = session !== null && !setup.confirming;
   // While resuming, the frozen sections show what the saved session was built from.
   const shown = resuming
-    ? { ...settings, scope: session.settings.scope, rangeLower: session.settings.rangeLower, rangeUpper: session.settings.rangeUpper, tags: session.settings.tags }
+    ? { ...settings, scope: session.settings.scope, rangeLower: session.settings.rangeLower, rangeUpper: session.settings.rangeUpper, tags: session.settings.tags, excludedTags: session.settings.excludedTags ?? [] }
     : settings;
   const effective = effectiveSettings(questions, shown);
   const inScope = inScopeCount(questions, effective);
@@ -234,10 +235,9 @@ function drawSheet(root, context) {
   if (options.length > 0) {
     const chips = el('div', 'chips');
     for (const option of options) {
-      const on = shown.tags.includes(option.name);
-      chips.append(tagChip(option, on, () => {
-        const tags = on ? settings.tags.filter((t) => t !== option.name) : [...settings.tags, option.name].sort();
-        change({ tags });
+      chips.append(tagChip(option, tagState(shown, option.name), () => {
+        const { tags, excludedTags } = cycleTag(settings, option.name);
+        change({ tags, excludedTags });
       }));
     }
     const tagSection = section('Tags', chips, el('p', 'hint', tagHint(shown, options)));

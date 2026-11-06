@@ -4,7 +4,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import {
   settingsKey, tagOptions, pruneTags, taggedCount, inScopeCount, rangeBounds, effectiveSettings,
-  recordedAnswers, subtitle, delayOf, loadSetup, startStudy,
+  recordedAnswers, subtitle, delayOf, loadSetup, startStudy, tagHint, tagState, cycleTag,
 } from '../app/ui/setupLogic.js';
 import { decodeSettings, encodeSettings } from '../app/engine/settings.js';
 import { encodeState, decodeState } from '../app/engine/sessionEngine.js';
@@ -293,4 +293,34 @@ test('a session left with nothing to ask after pruning is finished: deleted, and
   const setup = await loadSetup(store, ['a.quiz', 'b.quiz']);
   assert.equal(setup.session, null);
   assert.equal(await store.sessions.get('pool:a.quiz|b.quiz'), null);
+});
+
+test('a tap moves a tag round: off, picked, left out, off', () => {
+  const s = settings({ tags: ['Lec 1'] });
+  assert.equal(tagState(s, 'Lec 1'), 'on');
+  assert.equal(tagState(s, 'Lec 2'), 'off');
+  const picked = cycleTag(s, 'Lec 2');
+  assert.deepEqual([picked.tags, picked.excludedTags], [['Lec 1', 'Lec 2'], []]);
+  const leftOut = cycleTag(picked, 'Lec 2');
+  assert.deepEqual([leftOut.tags, leftOut.excludedTags], [['Lec 1'], ['Lec 2']]);
+  assert.equal(tagState(leftOut, 'Lec 2'), 'excluded');
+  const off = cycleTag(leftOut, 'Lec 2');
+  assert.deepEqual([off.tags, off.excludedTags], [['Lec 1'], []]);
+});
+
+test('the tag hint says what is picked and what is left out', () => {
+  const options = [{ name: 'Clinical', count: 4 }, { name: 'Image', count: 2 }, { name: 'generated', count: 9 }];
+  assert.equal(tagHint(settings({}), options),
+    'Tap a tag to study only those; tap it again to leave it out. Nothing picked studies every tag.');
+  assert.equal(tagHint(settings({ tags: ['Clinical'] }), options),
+    'Only questions tagged Clinical, on top of whichever choice is above.');
+  assert.equal(tagHint(settings({ excludedTags: ['generated'] }), options),
+    'Everything except questions tagged generated, on top of whichever choice is above.');
+  assert.equal(tagHint(settings({ tags: ['Clinical'], excludedTags: ['Image', 'generated'] }), options),
+    'Only questions tagged Clinical, leaving out Image, generated, on top of whichever choice is above.');
+});
+
+test('excluded tags no question carries are pruned too', () => {
+  const pruned = pruneTags(settings({ excludedTags: ['Gone', 'Lec 2'] }), tagged);
+  assert.deepEqual(pruned.excludedTags, ['Lec 2']);
 });

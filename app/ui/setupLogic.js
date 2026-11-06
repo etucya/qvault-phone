@@ -32,12 +32,16 @@ export function tagOptions(questions) {
 /** Settings with every remembered tag the questions no longer carry forgotten. */
 export function pruneTags(settings, questions) {
   const carried = new Set(questions.flatMap((q) => q.tags ?? []));
-  return { ...settings, tags: settings.tags.filter((tag) => carried.has(tag)) };
+  return {
+    ...settings,
+    tags: settings.tags.filter((tag) => carried.has(tag)),
+    excludedTags: (settings.excludedTags ?? []).filter((tag) => carried.has(tag)),
+  };
 }
 
 /** How many questions the tags alone leave: what the range counts within. */
 export function taggedCount(questions, settings) {
-  return questionsTagged(questions, settings.tags).length;
+  return questionsTagged(questions, settings.tags, settings.excludedTags).length;
 }
 
 /** How many questions the choices add up to: the same function the session is built with. */
@@ -111,11 +115,38 @@ export function delayHint(delay) {
   }
 }
 
-/** What the chosen tags amount to. */
+/**
+ * What the picked and left-out tags amount to. A remembered name the questions no longer
+ * carry is not spoken of.
+ */
 export function tagHint(settings, options) {
-  const chosen = options.filter((option) => settings.tags.includes(option.name));
-  if (chosen.length === 0) return 'Pick one or more to study only those. Nothing picked studies every tag.';
-  return `Only questions tagged ${chosen.map((o) => o.name).join(', ')}, on top of whichever choice is above.`;
+  const picked = options.filter((o) => settings.tags.includes(o.name)).map((o) => o.name).join(', ');
+  const leftOut = options.filter((o) => (settings.excludedTags ?? []).includes(o.name)).map((o) => o.name).join(', ');
+  if (!picked && !leftOut) return 'Tap a tag to study only those; tap it again to leave it out. Nothing picked studies every tag.';
+  if (!leftOut) return `Only questions tagged ${picked}, on top of whichever choice is above.`;
+  if (!picked) return `Everything except questions tagged ${leftOut}, on top of whichever choice is above.`;
+  return `Only questions tagged ${picked}, leaving out ${leftOut}, on top of whichever choice is above.`;
+}
+
+/** A chip's state: 'off', 'on' (picked) or 'excluded' (left out). */
+export function tagState(settings, name) {
+  if ((settings.excludedTags ?? []).includes(name)) return 'excluded';
+  return settings.tags.includes(name) ? 'on' : 'off';
+}
+
+/**
+ * The settings after a tap on a chip: each tap moves the tag one step round, not picked,
+ * picked, left out, not picked. Leaving a tag out is the rarer want, so it sits behind
+ * the common one.
+ */
+export function cycleTag(settings, name) {
+  const tags = settings.tags.filter((t) => t !== name);
+  const excludedTags = (settings.excludedTags ?? []).filter((t) => t !== name);
+  switch (tagState(settings, name)) {
+    case 'off': return { ...settings, tags: [...tags, name].sort(), excludedTags };
+    case 'on': return { ...settings, tags, excludedTags: [...excludedTags, name].sort() };
+    default: return { ...settings, tags, excludedTags };
+  }
 }
 
 // ---------------------------------------------------------------------------------------

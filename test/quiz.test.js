@@ -51,7 +51,7 @@ const macFile = {
     position: 0,
     queue: ['c524a10859015a60'],
     retired: ['89f7913d37a999a1'],
-    settings: { delay: { questions: { _0: 5 } }, order: 'shuffle', retireThreshold: 1, scope: 'all', shuffleOptions: true, tags: [] },
+    settings: { delay: { questions: { _0: 5 } }, excludedTags: [], order: 'shuffle', retireThreshold: 1, scope: 'all', shuffleOptions: true, tags: [] },
     startedAt: '2026-09-02T14:29:00Z',
     streaks: {},
   },

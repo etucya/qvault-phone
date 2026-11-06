@@ -15,6 +15,7 @@ test('the defaults are the Mac defaults', () => {
   assert.deepEqual(DEFAULT_SETTINGS, {
     scope: 'all', rangeLower: null, rangeUpper: null, order: 'shuffle',
     delay: { questions: 5 }, retireThreshold: 1, maxQuestions: null, tags: [],
+    excludedTags: [],
     shuffleOptions: true,
   });
 });
@@ -59,9 +60,9 @@ test('writes the Swift delay encoding', () => {
 test('encoding leaves out the empty optionals', () => {
   const json = encodeSettings(DEFAULT_SETTINGS);
   assert.deepEqual(Object.keys(json).sort(),
-    ['delay', 'order', 'retireThreshold', 'scope', 'shuffleOptions', 'tags']);
+    ['delay', 'excludedTags', 'order', 'retireThreshold', 'scope', 'shuffleOptions', 'tags']);
   assert.deepEqual(json, {
-    delay: { questions: { _0: 5 } }, order: 'shuffle', retireThreshold: 1, scope: 'all',
+    delay: { questions: { _0: 5 } }, excludedTags: [], order: 'shuffle', retireThreshold: 1, scope: 'all',
     shuffleOptions: true, tags: [],
   });
 });
@@ -95,7 +96,7 @@ test('a settings blob written by the Mac reads whole', () => {
   assert.deepEqual(decodeSettings(mac), {
     scope: 'flagged', rangeLower: null, rangeUpper: null, order: 'original',
     delay: { endOfSet: true }, retireThreshold: 2, maxQuestions: 25, tags: ['A', 'B'],
-    shuffleOptions: false,
+    excludedTags: [], shuffleOptions: false,
   });
 });
 
@@ -151,7 +152,7 @@ test('scopedIDs range clamps and an inverted range is empty', () => {
 
 const savedState = {
   startedAt: '2026-09-02T14:36:12Z',
-  settings: { delay: { minutes: { _0: 10 } }, order: 'original', retireThreshold: 2, scope: 'all', shuffleOptions: true, tags: [] },
+  settings: { delay: { minutes: { _0: 10 } }, excludedTags: [], order: 'original', retireThreshold: 2, scope: 'all', shuffleOptions: true, tags: [] },
   queue: ['q2', 'q1'],
   position: 1,
   retired: ['q3'],
@@ -195,4 +196,25 @@ test('encoded state dates have whole seconds', () => {
   const json = encodeState(state);
   assert.equal(json.startedAt, '2026-09-02T14:36:12Z');
   assert.equal(json.availableAt.q1, '2026-09-02T14:46:12Z');
+});
+
+test('excluded tags drop every question carrying one, on top of the chosen tags', () => {
+  const qs = [
+    { id: 'a', tags: ['Lecture 1'] },
+    { id: 'b', tags: ['Lecture 2'] },
+    { id: 'c', tags: ['Lecture 1', 'Lecture 2'] },
+    { id: 'd', tags: [] },
+    { id: 'e', tags: ['Lecture 3'] },
+  ];
+  const ids = (s) => scopedIDs(qs, s);
+  assert.deepEqual(ids({ excludedTags: ['Lecture 2'] }), ['a', 'd', 'e']);
+  assert.deepEqual(ids({ tags: ['Lecture 1'], excludedTags: ['Lecture 2'] }), ['a']);
+  assert.deepEqual(ids({ tags: ['Lecture 1', 'Lecture 2'], excludedTags: ['Lecture 2'] }), ['a'], 'in both lists excludes');
+  assert.deepEqual(ids({ excludedTags: ['Gone'] }), ['a', 'b', 'c', 'd', 'e']);
+  assert.deepEqual(questionsTagged(qs, [], ['Lecture 3']).map((q) => q.id), ['a', 'b', 'c', 'd']);
+});
+
+test('settings saved before excluded tags existed read as excluding nothing', () => {
+  assert.deepEqual(decodeSettings({ tags: ['x'] }).excludedTags, []);
+  assert.deepEqual(decodeSettings({ tags: ['x'], excludedTags: ['b', 'a', 'b'] }).excludedTags, ['a', 'b']);
 });

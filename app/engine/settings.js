@@ -18,6 +18,7 @@ export const DEFAULT_SETTINGS = Object.freeze({
   retireThreshold: 1,
   maxQuestions: null,
   tags: Object.freeze([]),
+  excludedTags: Object.freeze([]),
   shuffleOptions: true,
 });
 
@@ -88,6 +89,7 @@ export function decodeSettings(json) {
       ? int(s.retireThreshold, 'retireThreshold') : DEFAULT_SETTINGS.retireThreshold,
     maxQuestions: present(s.maxQuestions) ? int(s.maxQuestions, 'maxQuestions') : null,
     tags: present(s.tags) ? decodeTags(s.tags) : [],
+    excludedTags: present(s.excludedTags) ? decodeTags(s.excludedTags) : [],
     shuffleOptions: present(s.shuffleOptions)
       ? bool(s.shuffleOptions, 'shuffleOptions') : DEFAULT_SETTINGS.shuffleOptions,
   };
@@ -105,6 +107,7 @@ function encodeDelay(delay) {
 export function encodeSettings(settings) {
   const s = decodeSettings(settings);
   const json = { delay: encodeDelay(s.delay) };
+  json.excludedTags = s.excludedTags;
   if (s.maxQuestions !== null) json.maxQuestions = s.maxQuestions;
   json.order = s.order;
   if (s.rangeLower !== null) json.rangeLower = s.rangeLower;
@@ -118,13 +121,16 @@ export function encodeSettings(settings) {
 
 /**
  * The questions carrying at least one of `tags`, in file order. A chosen tag no question
- * carries any more is ignored; if none are left, every question.
+ * carries any more is ignored; if none are left, every question. Then every question
+ * carrying any of `excluded` is dropped, chosen or not: a tag in both lists excludes.
  */
-export function questionsTagged(questions, tags) {
+export function questionsTagged(questions, tags, excluded = []) {
   const carried = new Set(questions.flatMap((q) => q.tags ?? []));
   const live = new Set([...(tags ?? [])].filter((t) => carried.has(t)));
-  if (live.size === 0) return questions;
-  return questions.filter((q) => (q.tags ?? []).some((t) => live.has(t)));
+  const kept = live.size === 0 ? questions : questions.filter((q) => (q.tags ?? []).some((t) => live.has(t)));
+  const out = new Set(excluded ?? []);
+  if (out.size === 0) return kept;
+  return kept.filter((q) => !(q.tags ?? []).some((t) => out.has(t)));
 }
 
 const isMiss = (attempt) => attempt.outcome === 'wrong' || attempt.outcome === 'dontknow';
@@ -132,7 +138,7 @@ const isMiss = (attempt) => attempt.outcome === 'wrong' || attempt.outcome === '
 /** The ids a fresh session is built from, in file order: tags narrow first, then scope. */
 export function scopedIDs(questions, settings) {
   const s = decodeSettings(settings);
-  const pool = questionsTagged(questions, s.tags);
+  const pool = questionsTagged(questions, s.tags, s.excludedTags);
   const attempts = (q) => q.stats?.attempts ?? [];
   switch (s.scope) {
     case 'unseen': return pool.filter((q) => attempts(q).length === 0).map((q) => q.id);
