@@ -82,7 +82,11 @@ test('every theme has a unique id, a name and the full token set (the same keys 
     assert.equal(typeof theme.dark, 'boolean', theme.id);
     assert.deepEqual(Object.keys(theme.tokens).sort(), keys, theme.id);
   }
-  assert.equal(THEMES.filter((t) => !t.dark).map((t) => t.id).join(), 'daylight');
+  assert.equal(
+    THEMES.filter((t) => !t.dark).map((t) => t.id).join(),
+    'daylight,paper,sollight,sakura,lavender,mint,glacier,ink',
+  );
+  assert.equal(THEMES.length, 25, 'the Mac has these and Examplify');
 });
 
 test('every colour value parses: hex, or rgba() with channels in range', () => {

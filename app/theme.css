@@ -70,11 +70,47 @@
   --on-gradient: #ffffff;
 }
 
+/* The other light themes whose greens and cyans are mid-tones, like Daylight's. */
+:root[data-theme='sollight'],
+:root[data-theme='sakura'],
+:root[data-theme='lavender'],
+:root[data-theme='mint'],
+:root[data-theme='glacier'] {
+  --on-accent: #ffffff;
+  --on-bad: #ffffff;
+  --on-good: var(--text);
+  --on-cyan: var(--text);
+  --on-gradient: #ffffff;
+}
+
+/* Light themes whose fills are all deep enough for white. */
+:root[data-theme='paper'],
+:root[data-theme='ink'] {
+  --on-accent: #ffffff;
+  --on-bad: #ffffff;
+  --on-good: #ffffff;
+  --on-cyan: #ffffff;
+  --on-gradient: #ffffff;
+}
+
 /* Dark themes whose gradient is pale enough that light text washes out on it. */
 :root[data-theme='nord'],
 :root[data-theme='forest'],
 :root[data-theme='ember'],
 :root[data-theme='dracula'],
-:root[data-theme='neon'] {
+:root[data-theme='neon'],
+:root[data-theme='synthwave'],
+:root[data-theme='tokyo'],
+:root[data-theme='aurora'],
+:root[data-theme='patina'],
+:root[data-theme='espresso'],
+:root[data-theme='gruvbox'],
+:root[data-theme='monokai'],
+:root[data-theme='graphite'] {
   --on-gradient: var(--ground);
+}
+
+/* Solarized Dark's gradient is deep enough for plain white. */
+:root[data-theme='soldark'] {
+  --on-gradient: #ffffff;
 }
